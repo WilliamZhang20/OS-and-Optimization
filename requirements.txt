@@ -1,0 +1,6 @@
+ortools>=9.10
+cvxpy>=1.5
+numpy>=1.26
+pandas>=2.0
+matplotlib>=3.8
+scipy>=1.11
