@@ -1,8 +1,8 @@
 # Optimization Modelling for Operating Systems
 
-**Thesis.** Many classical OS algorithms (SJF, First-Fit, SCAN, LRU, CFS-style weighted scheduling) are heuristics for well-defined mathematical optimization problems. This repo writes down those problems formally (objective, decision variables, constraints), solves them to optimum with off-the-shelf solvers (OR-Tools CP-SAT for the integer/combinatorial cases, CVXPY for the convex case), and measures **how close the textbook OS algorithms get to optimal**.
+Many classical OS algorithms (SJF, First-Fit, SCAN, LRU, CFS-style weighted scheduling) are heuristics for well-defined mathematical optimization problems. This repo writes down those problems formally (objective, decision variables, constraints), solves them to optimum with off-the-shelf solvers (OR-Tools CP-SAT for the integer/combinatorial cases, CVXPY for the convex case), and measures **how close the textbook OS algorithms get to optimal**.
 
-## The five experiments
+## The nine experiments
 
 | # | OS concept | Optimization problem | Solver | Classical baselines |
 |---|---|---|---|---|
@@ -11,6 +11,10 @@
 | 3 | Disk head scheduling | Open-path 1-D TSP — min total seek | CP-SAT (`AddCircuit`) | FCFS, SSTF, SCAN, C-SCAN |
 | 4 | Page replacement | min # page faults s.t. cache size $k$ | Belady's MIN (closed form) | FIFO, LRU, Clock |
 | 5 | Proportional-share CPU | max $\sum w_i \log x_i$ s.t. $\sum x_i \le C$, $x_i \le u_i$ | CVXPY (convex) | Round-Robin, Weighted-Clipped, Weighted-Iterated |
+| 6 | Multicore scheduling | min cumulative P-Fair lag on $m$ cores | CP-SAT | GEDF, WRR, P-Fair |
+| 7 | Filesystem layout | min read-trace seek by block placement | CP-SAT | Contiguous, fragmented first-fit, hotness |
+| 8 | Buffered write-back I/O | min physical disk writes via dirty-buffer eviction | Belady-style OPT | Write-through, FIFO-WB, LRU-WB, periodic flush |
+| 9 | Preemptive real-time CPU | min missed periodic-job deadlines | CP-SAT | EDF, RM, DM, LLF |
 
 Full formal specs in [specs/](specs/).
 
@@ -124,7 +128,7 @@ python src/runner.py --time-limit 20
 # 3. Build the summary table + figures
 python src/analyze.py
 
-# Quick smoke test (only smallest size per experiment, <1 second):
+# Quick smoke test (only smallest size per experiment):
 python src/runner.py --quick --time-limit 10
 ```
 
@@ -143,6 +147,10 @@ specs/                          Formal (objective, vars, constraints) per experi
   03_disk_scheduling.md
   04_page_replacement.md
   05_proportional_share.md
+  06_multicore_scheduling.md
+  07_filesystem_layout.md
+  08_buffered_io.md
+  09_realtime_scheduling.md
 
 src/
   workloads.py                  Seeded scenario generators → JSON
@@ -151,6 +159,10 @@ src/
   exp3_disk.py                  CP-SAT TSP + FCFS, SSTF, SCAN, C-SCAN
   exp4_paging.py                Belady's OPT + FIFO, LRU, Clock (+ ILP cross-check)
   exp5_propshare.py             CVXPY optimum + RR, WClip, WIter (water-filling)
+  exp6_multicore.py             CP-SAT P-Fair lag optimum + GEDF, WRR, P-Fair
+  exp7_filesystem.py            CP-SAT block layout optimum + filesystem allocation baselines
+  exp8_buffered_io.py           Belady-style dirty-buffer OPT + write-back baselines
+  exp9_realtime.py              CP-SAT missed-deadline optimum + EDF, RM, DM, LLF
   runner.py                     Runs all (scenario, algo) pairs, writes CSV
   analyze.py                    Summary table + per-experiment + headline figures
 
@@ -162,7 +174,8 @@ requirements.txt
 
 ## Why these particular solver choices
 
-- **OR-Tools CP-SAT** for experiments 1–4: the problems are all integer/combinatorial (scheduling with no-overlap, bin packing, Hamiltonian path, cache state tracking). CP-SAT handles each natively (`AddNoOverlap`, `AddCircuit`, plain MILP) with strong default heuristics.
+- **OR-Tools CP-SAT** for experiments 1–4, 6, 7, and 9: the problems are all integer/combinatorial (scheduling with no-overlap, bin packing, Hamiltonian path, cache state tracking, multicore slot assignment, block placement, preemptive real-time job assignment). CP-SAT handles each natively (`AddNoOverlap`, `AddCircuit`, `AllDifferent`, plain MILP) with strong default heuristics.
 - **CVXPY** for experiment 5: the proportional-share problem is strictly concave (sum of weighted logs) with linear constraints — perfect convex case. CVXPY's default solver (CLARABEL/SCS) solves it in milliseconds.
+- **Closed-form offline optima** for experiments 4 and 8: Belady-style future knowledge gives exact cache/write-buffer eviction policies without invoking a solver.
 - **Not CasADi**: CasADi shines on nonlinear continuous problems with derivative information (control, trajectory optimization). Nothing in scope here matched that profile.
 - **Not Pyomo/CBC/Gurobi**: would work for experiments 1–3 but offer no advantage over CP-SAT for the constraint types we use, and would add a dependency without changing the headline.

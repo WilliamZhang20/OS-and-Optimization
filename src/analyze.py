@@ -23,9 +23,13 @@ EXP_TITLES = {
     3: "Disk scheduling (min total seek)",
     4: "Page replacement (min faults)",
     5: "Proportional-share CPU (max Σwᵢ log xᵢ)",
+    6: "Multicore scheduling (min P-Fair lag)",
+    7: "Filesystem layout (min read seek)",
+    8: "Buffered write-back I/O (min disk writes)",
+    9: "Real-time scheduling (min missed deadlines)",
 }
 
-EXP_SIZE_COL = {1: "n", 2: "n", 3: "n", 4: "n", 5: "n"}  # 'n' is T for exp4 in our schema
+EXP_SIZE_COL = {i: "n" for i in range(1, 10)}  # 'n' is T for trace-length experiments
 
 
 def summarize(df: pd.DataFrame) -> pd.DataFrame:
@@ -88,10 +92,10 @@ def plot_per_experiment(df: pd.DataFrame, exp: int, out_dir: Path):
 
 
 def plot_headline(df: pd.DataFrame, out_dir: Path):
-    """One 2x3 figure: gap of *best* classical algorithm per exp + OPT time."""
-    fig, axes = plt.subplots(2, 3, figsize=(13, 7))
+    """One compact grid: gap of classical algorithms per exp + OPT time."""
+    fig, axes = plt.subplots(4, 3, figsize=(13, 13))
 
-    for idx, exp in enumerate([1, 2, 3, 4, 5]):
+    for idx, exp in enumerate([1, 2, 3, 4, 5, 6, 7, 8, 9]):
         r, c = divmod(idx, 3)
         ax = axes[r, c]
         sub = df[df.experiment == exp]
@@ -115,8 +119,8 @@ def plot_headline(df: pd.DataFrame, out_dir: Path):
         ax.grid(True, axis="x", alpha=0.3)
 
     # Last cell: time scaling of OPT across experiments
-    ax = axes[1, 2]
-    for exp in [1, 2, 3, 4, 5]:
+    ax = axes[3, 0]
+    for exp in sorted(df.experiment.unique()):
         sub = df[(df.experiment == exp) & (df.algorithm == "OPT")]
         if sub.empty:
             continue
@@ -130,6 +134,9 @@ def plot_headline(df: pd.DataFrame, out_dir: Path):
     ax.set_title("Solver scaling")
     ax.grid(True, alpha=0.3, which="both")
     ax.legend(fontsize=8)
+
+    axes[3, 1].set_visible(False)
+    axes[3, 2].set_visible(False)
 
     fig.suptitle("OS algorithms vs mathematical optimum — headline results", fontsize=12)
     fig.tight_layout()

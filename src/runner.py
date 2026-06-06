@@ -24,6 +24,10 @@ import exp2_bin
 import exp3_disk
 import exp4_paging
 import exp5_propshare
+import exp6_multicore
+import exp7_filesystem
+import exp8_buffered_io
+import exp9_realtime
 
 EXP = {
     1: exp1_cpu,
@@ -31,6 +35,10 @@ EXP = {
     3: exp3_disk,
     4: exp4_paging,
     5: exp5_propshare,
+    6: exp6_multicore,
+    7: exp7_filesystem,
+    8: exp8_buffered_io,
+    9: exp9_realtime,
 }
 
 
@@ -41,6 +49,10 @@ QUICK_FILTERS = {
     3: ["n10_"],
     4: ["T50_"],
     5: ["n5_"],
+    6: ["n4_"],
+    7: ["b6_"],
+    8: ["T40_"],
+    9: ["n4_"],
 }
 
 
@@ -74,8 +86,8 @@ def run_one(exp: int, scenario_path: Path, time_limit_s: float) -> list[dict]:
         "regime": scenario.get("regime"),
         "seed": scenario.get("seed"),
     }
-    # Exp 4 has T,k — record k too
-    if exp == 4:
+    # Cache/buffer experiments have T,k — record k too
+    if exp in (4, 8):
         base_row["k"] = scenario.get("k")
 
     # Run OPT first so we have a reference for the gap
@@ -121,7 +133,7 @@ def main():
     ap.add_argument("--out", default="results/results.csv")
     ap.add_argument("--quick", action="store_true",
                     help="Only run smallest size of each experiment")
-    ap.add_argument("--experiments", default="1,2,3,4,5")
+    ap.add_argument("--experiments", default="1,2,3,4,5,6,7,8,9")
     ap.add_argument("--time-limit", type=float, default=30.0,
                     help="Time limit per OPT solve in seconds")
     args = ap.parse_args()
