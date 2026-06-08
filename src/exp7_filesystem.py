@@ -52,7 +52,8 @@ def solve_optimum(scenario: dict, time_limit_s: float = 30.0) -> dict[str, Any]:
         return {"algorithm": "OPT", "objective": None, "status": solver.StatusName(status), "wall_time_s": wall}
     layout = {b: int(solver.Value(pos[b])) for b in range(n)}
     return {"algorithm": "OPT", "objective": int(solver.ObjectiveValue()),
-            "status": solver.StatusName(status), "layout": layout, "wall_time_s": wall}
+            "bound": int(solver.BestObjectiveBound()), "status": solver.StatusName(status),
+            "layout": layout, "wall_time_s": wall}
 
 
 def baseline_contiguous(scenario: dict) -> dict[str, Any]:

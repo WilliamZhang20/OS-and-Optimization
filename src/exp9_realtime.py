@@ -36,6 +36,17 @@ def solve_optimum(scenario: dict, time_limit_s: float = 30.0) -> dict[str, Any]:
     horizon = scenario["horizon"]
     jobs = _jobs(tasks, horizon)
 
+    baseline_scores = [
+        _simulate(scenario, lambda job, rem, t: (job["deadline"], job["release"], job["task"])),
+        _simulate(scenario, lambda job, rem, t: (job["period"], job["deadline"], job["task"])),
+        _simulate(scenario, lambda job, rem, t: (job["rel_deadline"], job["period"], job["task"])),
+        _simulate(scenario, lambda job, rem, t: (job["deadline"] - t - rem, job["deadline"], job["task"])),
+    ]
+    incumbent = min(baseline_scores)
+    if incumbent == 0:
+        return {"algorithm": "OPT", "objective": 0, "bound": 0,
+                "status": "OPTIMAL", "wall_time_s": 0.0}
+
     model = cp_model.CpModel()
     x = {}
     for j, job in enumerate(jobs):
@@ -50,9 +61,12 @@ def solve_optimum(scenario: dict, time_limit_s: float = 30.0) -> dict[str, Any]:
     misses = []
     for j, job in enumerate(jobs):
         miss = model.NewBoolVar(f"miss_{j}")
+        complete = model.NewBoolVar(f"complete_{j}")
         served = sum(x[j, t] for t in range(job["release"], job["deadline"]))
-        model.Add(served + job["exec"] * miss >= job["exec"])
+        model.Add(miss + complete == 1)
+        model.Add(served == job["exec"] * complete)
         misses.append(miss)
+    model.Add(sum(misses) <= incumbent)
     model.Minimize(sum(misses))
 
     solver = cp_model.CpSolver()
@@ -64,6 +78,7 @@ def solve_optimum(scenario: dict, time_limit_s: float = 30.0) -> dict[str, Any]:
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         return {"algorithm": "OPT", "objective": None, "status": solver.StatusName(status), "wall_time_s": wall}
     return {"algorithm": "OPT", "objective": int(solver.ObjectiveValue()),
+            "bound": int(solver.BestObjectiveBound()),
             "status": solver.StatusName(status), "wall_time_s": wall}
 
 

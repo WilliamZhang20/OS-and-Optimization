@@ -6,6 +6,8 @@ Figures: `figures/board_exp6_9/`
 
 225 scenarios, 1035 algorithm rows, 0 failed rows. Five seeds per workload cell.
 
+The real-time optimizer was tightened from a loose CP-SAT model to a completed-or-dropped branch-and-bound model with a baseline incumbent cap. The full extension sweep now runs in 35.2 seconds with a 20-second solver cap, down from 206.8 seconds on the previous 10-second loose formulation.
+
 ## Headline Mean Optimality Gap
 
 | Experiment | Best classical | Worst classical |
@@ -13,7 +15,7 @@ Figures: `figures/board_exp6_9/`
 | 6 — Multicore P-Fair lag | PFair — 211.21% | GEDF — 399.18% |
 | 7 — Filesystem block layout | Contig — 16.04% | FragFF — 94.14% |
 | 8 — Buffered write-back I/O | LRU-WB — 43.62% | WriteThrough — 139.47% |
-| 9 — Preemptive real-time CPU | DM — 17.42% | LLF — 90.57% |
+| 9 — Preemptive real-time CPU | DM — 17.83% | LLF — 91.37% |
 
 ## Gap by Problem Size
 
@@ -46,8 +48,8 @@ Figures: `figures/board_exp6_9/`
 | n | DM | EDF | LLF | RM |
 |---:|---:|---:|---:|---:|
 | 4 | 29.2% | 46.9% | 70.8% | 60.7% |
-| 8 | 13.6% | 89.6% | 131.4% | 14.4% |
-| 12 | 9.5% | 49.9% | 69.5% | 9.7% |
+| 8 | 14.6% | 91.3% | 133.6% | 15.4% |
+| 12 | 9.7% | 50.2% | 69.8% | 9.9% |
 
 ## Interpretation
 
@@ -56,6 +58,6 @@ Figures: `figures/board_exp6_9/`
 - Write-back buffering matters: LRU-WB roughly halves the gap of write-through, while periodic full flushes are much weaker on hot-set workloads.
 - For the real-time experiment, deadline-monotonic beats EDF under the missed-deadline-count objective because OPT can effectively choose which jobs to abandon in overloaded windows, while EDF keeps serving urgent jobs even when that choice may increase the number of misses.
 
-## Solver Caveat
+## Solver Status
 
-Exp 9 used a 10-second CP-SAT cap. OPT status was `OPTIMAL` on 28/45 instances and `FEASIBLE` on 17/45 instances, so some real-time gaps are against the best incumbent found within the cap. Experiments 6 and 7 closed all OPT instances; experiment 8 uses a closed-form Belady-style optimum.
+Exp 6, Exp 7, and Exp 9 closed all CP-SAT instances with `OPTIMAL` status and 0.0% solver proof gap. Exp 8 uses a closed-form Belady-style optimum. Mean OPT wall times were 0.130 s for Exp 6, 0.229 s for Exp 7, effectively 0 s for Exp 8, and 0.406 s for Exp 9.

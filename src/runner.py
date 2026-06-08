@@ -106,6 +106,7 @@ def run_one(exp: int, scenario_path: Path, time_limit_s: float) -> list[dict]:
         row = dict(base_row)
         row["algorithm"] = name
         row["objective"] = r.get("objective")
+        row["bound"] = r.get("bound")
         row["wall_time_s"] = r.get("wall_time_s")
         row["status"] = r.get("status", "")
         row["error"] = r.get("error", "")
@@ -124,6 +125,15 @@ def run_one(exp: int, scenario_path: Path, time_limit_s: float) -> list[dict]:
         else:
             denom = opt_obj if opt_obj != 0 else 1.0
             row["gap_pct"] = 100.0 * (row["objective"] - opt_obj) / denom
+        if row["algorithm"] == "OPT" and row.get("bound") is not None:
+            if exp == 5:
+                denom = abs(row["objective"]) if row["objective"] != 0 else 1.0
+                row["solver_gap_pct"] = 100.0 * (row["bound"] - row["objective"]) / denom
+            else:
+                denom = row["objective"] if row["objective"] != 0 else 1.0
+                row["solver_gap_pct"] = 100.0 * (row["objective"] - row["bound"]) / denom
+        else:
+            row["solver_gap_pct"] = None
     return rows
 
 
@@ -147,7 +157,8 @@ def main():
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     fieldnames = ["experiment", "scenario_file", "n", "k", "regime", "seed",
-                  "algorithm", "objective", "gap_pct", "wall_time_s", "status", "error"]
+                  "algorithm", "objective", "bound", "gap_pct", "solver_gap_pct",
+                  "wall_time_s", "status", "error"]
     n_done = 0
     t_start = time.perf_counter()
     with out_path.open("w", newline="") as f:

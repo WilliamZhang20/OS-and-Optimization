@@ -63,7 +63,8 @@ def solve_optimum(scenario: dict, time_limit_s: float = 30.0) -> dict[str, Any]:
         return {"algorithm": "OPT", "objective": None, "status": solver.StatusName(status), "wall_time_s": wall}
     schedule = [[i for i in range(n) if solver.Value(x[i][t])] for t in range(horizon)]
     return {"algorithm": "OPT", "objective": int(solver.ObjectiveValue()),
-            "status": solver.StatusName(status), "schedule": schedule, "wall_time_s": wall}
+            "bound": int(solver.BestObjectiveBound()), "status": solver.StatusName(status),
+            "schedule": schedule, "wall_time_s": wall}
 
 
 def _run_greedy(scenario: dict, picker) -> dict[str, Any]:

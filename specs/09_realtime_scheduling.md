@@ -26,7 +26,9 @@ Minimize deadline misses:
 ### Constraints
 1. **CPU capacity:** at most one job runs in each slot.
 2. **Release/deadline window:** a job can execute only between release and deadline.
-3. **Completion or miss:** each job receives \(C_i\) units of service unless \(m_j = 1\).
+3. **Completion or miss:** each job either receives exactly \(C_i\) units of service or is dropped/missed with no service counted.
+
+The implementation also adds an incumbent cap from the best classical baseline. If EDF/RM/DM/LLF already achieve zero misses, the optimum is certified immediately without invoking CP-SAT.
 
 ## Baselines
 - **EDF**: dynamic priority by earliest absolute deadline.
